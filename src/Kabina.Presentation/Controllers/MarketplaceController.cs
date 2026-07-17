@@ -29,4 +29,25 @@ public class MarketplaceController : ControllerBase
         var listing = await _marketplaceService.CreateMaterialListingAsync(collectorId, dto);
         return Ok(listing);
     }
+
+    [HttpPost("requests/{requestId:guid}/claim/{collectorId:guid}")]
+    public async Task<IActionResult> ClaimPickupRequest(Guid requestId, Guid collectorId, [FromBody] ClaimPickupRequestDto dto)
+    {
+        var result = await _marketplaceService.ClaimPickupRequestAsync(requestId, collectorId, dto);
+        return Ok(result);
+    }
+
+    [HttpPost("listings/{listingId:guid}/bids/{buyerId:guid}")]
+    public async Task<IActionResult> PlaceBid(Guid listingId, Guid buyerId, [FromBody] PlaceBidDto dto)
+    {
+        await _marketplaceService.PlaceBidAsync(listingId, buyerId, dto);
+        return Ok(new { Message = "Bid placed successfully" });
+    }
+
+    [HttpGet("requests/pending")]
+    public async Task<IActionResult> GetPendingPickupRequests([FromQuery] Kabina.Shared.Utilities.PaginationFilter filter)
+    {
+        var result = await _marketplaceService.GetPendingPickupRequestsAsync(filter);
+        return Ok(result);
+    }
 }

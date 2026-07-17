@@ -32,3 +32,11 @@ public class CreateMaterialListingDtoValidator : AbstractValidator<CreateMateria
         RuleFor(x => x.AskingPrice).GreaterThan(0).When(x => x.AskingPrice.HasValue);
     }
 }
+
+public class PlaceBidDtoValidator : AbstractValidator<PlaceBidDto>
+{
+    public PlaceBidDtoValidator()
+    {
+        RuleFor(x => x.BidAmount).GreaterThan(0);
+    }
+}

@@ -6,3 +6,7 @@ public record CreatePickupRequestItemDto(int WasteCategoryId, decimal EstimatedW
 public record JobDto(Guid Id, Guid PickupRequestId, Guid CollectorUserId, string StatusCode, decimal? ActualWeightKg);
 public record MaterialListingDto(Guid Id, Guid CollectorUserId, int WasteCategoryId, decimal EstimatedWeightKg, decimal? AskingPrice, string StatusCode);
 public record CreateMaterialListingDto(int WasteCategoryId, decimal EstimatedWeightKg, decimal? AskingPrice, string? PhotoUrl);
+
+public record ClaimPickupRequestDto(DateTime? ProposedScheduleUtc, string? Notes);
+
+public record PlaceBidDto(decimal BidAmount, string? Notes);
