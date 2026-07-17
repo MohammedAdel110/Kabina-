@@ -8,7 +8,6 @@ builder.Services.AddControllers()
     .AddApplicationPart(typeof(Kabina.Presentation.Controllers.UsersController).Assembly);
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
 
 // Register application-specific services using our Extension Service
 builder.Services.AddApplicationServices(builder.Configuration);

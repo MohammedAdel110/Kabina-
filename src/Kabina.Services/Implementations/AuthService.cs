@@ -39,6 +39,127 @@ public class AuthService : IAuthService
         var type = types.FirstOrDefault(t => t.Id == user.UserTypeId);
         var typeCode = type?.Code ?? "Unknown";
 
+        user.UserType = type!;
+        var token = GenerateToken(user, typeCode);
+        return new AuthResponseDto(token, _mapper.Map<UserDto>(user));
+    }
+
+    public async Task<AuthResponseDto> RegisterHouseholdAsync(RegisterHouseholdDto dto, CancellationToken ct = default)
+    {
+        await ValidateNewUserAsync(dto.Email, dto.NationalId, ct);
+        
+        var types = await _uow.UserTypes.ListAllAsync(ct);
+        var householdType = types.First(t => t.Code == "HOUSEHOLD");
+
+        var user = new Kabina.Domain.Entities.User
+        {
+            Id = Guid.NewGuid(),
+            UserTypeId = householdType.Id,
+            FullName = dto.FullName,
+            NationalId = dto.NationalId,
+            Email = dto.Email,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
+            IsEmailVerified = false,
+            IsActive = true
+        };
+
+        await _uow.Users.AddAsync(user, ct);
+        await _uow.SaveChangesAsync(ct);
+
+        user.UserType = householdType;
+        var token = GenerateToken(user, householdType.Code);
+        return new AuthResponseDto(token, _mapper.Map<UserDto>(user));
+    }
+
+    public async Task<AuthResponseDto> RegisterCollectorAsync(RegisterCollectorDto dto, CancellationToken ct = default)
+    {
+        await ValidateNewUserAsync(dto.Email, dto.NationalId, ct);
+        
+        var types = await _uow.UserTypes.ListAllAsync(ct);
+        var collectorType = types.First(t => t.Code == "COLLECTOR");
+
+        var user = new Kabina.Domain.Entities.User
+        {
+            Id = Guid.NewGuid(),
+            UserTypeId = collectorType.Id,
+            FullName = dto.FullName,
+            NationalId = dto.NationalId,
+            Email = dto.Email,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
+            IsEmailVerified = false,
+            IsActive = true
+        };
+
+        var collector = new Kabina.Domain.Entities.Collector
+        {
+            UserId = user.Id,
+            TruckNumber = dto.TruckNumber,
+            LicenseNumber = dto.LicenseNumber,
+            VehicleType = dto.VehicleType,
+            CooperativeId = dto.CooperativeId,
+            IsVerified = false,
+            JoinedAtUtc = DateTime.UtcNow
+        };
+
+        user.Collector = collector;
+        await _uow.Users.AddAsync(user, ct);
+        // Note: Collector is added via navigation property
+        await _uow.SaveChangesAsync(ct);
+
+        user.UserType = collectorType;
+        var token = GenerateToken(user, collectorType.Code);
+        return new AuthResponseDto(token, _mapper.Map<UserDto>(user));
+    }
+
+    public async Task<AuthResponseDto> RegisterBuyerAsync(RegisterBuyerDto dto, CancellationToken ct = default)
+    {
+        await ValidateNewUserAsync(dto.Email, dto.NationalId, ct);
+        
+        var types = await _uow.UserTypes.ListAllAsync(ct);
+        var buyerType = types.First(t => t.Code == "BUYER");
+
+        var user = new Kabina.Domain.Entities.User
+        {
+            Id = Guid.NewGuid(),
+            UserTypeId = buyerType.Id,
+            FullName = dto.FullName,
+            NationalId = dto.NationalId,
+            Email = dto.Email,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
+            IsEmailVerified = false,
+            IsActive = true
+        };
+
+        var buyer = new Kabina.Domain.Entities.Buyer
+        {
+            UserId = user.Id,
+            CompanyName = dto.CompanyName,
+            CommercialRegistrationNumber = dto.CommercialRegistrationNumber,
+            TaxId = dto.TaxId,
+            BuyerType = dto.BuyerType,
+            IsVerified = false
+        };
+
+        user.Buyer = buyer;
+        await _uow.Users.AddAsync(user, ct);
+        await _uow.SaveChangesAsync(ct);
+
+        user.UserType = buyerType;
+        var token = GenerateToken(user, buyerType.Code);
+        return new AuthResponseDto(token, _mapper.Map<UserDto>(user));
+    }
+
+    private async Task ValidateNewUserAsync(string email, string nationalId, CancellationToken ct)
+    {
+        if (await _uow.Users.GetByEmailAsync(email, ct) != null)
+            throw new BusinessRuleViolationException("Email is already registered.");
+        
+        if (await _uow.Users.GetByNationalIdAsync(nationalId, ct) != null)
+            throw new BusinessRuleViolationException("National ID is already registered.");
+    }
+
+    private string GenerateToken(Kabina.Domain.Entities.User user, string typeCode)
+    {
         var tokenHandler = new JwtSecurityTokenHandler();
         var key = Encoding.UTF8.GetBytes(_configuration["JwtSettings:Secret"] ?? throw new InvalidOperationException("JWT Secret missing"));
         var tokenDescriptor = new SecurityTokenDescriptor
@@ -54,8 +175,6 @@ public class AuthService : IAuthService
         };
 
         var token = tokenHandler.CreateToken(tokenDescriptor);
-        user.UserType = type!;
-
-        return new AuthResponseDto(tokenHandler.WriteToken(token), _mapper.Map<UserDto>(user));
+        return tokenHandler.WriteToken(token);
     }
 }

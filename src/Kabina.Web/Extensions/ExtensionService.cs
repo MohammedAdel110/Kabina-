@@ -29,6 +29,10 @@ public static class ExtensionService
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IMarketplaceService, MarketplaceService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IReferenceService, ReferenceService>();
+        services.AddScoped<IHouseholdService, HouseholdService>();
+        services.AddScoped<ICollectorService, CollectorService>();
+        services.AddScoped<IAnalyticsService, AnalyticsService>();
 
         // AutoMapper
         services.AddAutoMapper(cfg => cfg.AddProfile<MappingProfile>());
@@ -50,6 +54,33 @@ public static class ExtensionService
                     ClockSkew = TimeSpan.Zero
                 };
             });
+
+        // Swagger Security
+        services.AddSwaggerGen(c =>
+        {
+            c.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+            {
+                Description = "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
+                Name = "Authorization",
+                In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+                Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
+                Scheme = "Bearer"
+            });
+            c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+            {
+                {
+                    new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+                    {
+                        Reference = new Microsoft.OpenApi.Models.OpenApiReference
+                        {
+                            Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+                            Id = "Bearer"
+                        }
+                    },
+                    Array.Empty<string>()
+                }
+            });
+        });
 
         return services;
     }

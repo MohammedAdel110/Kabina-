@@ -32,3 +32,28 @@ public class CreateMaterialListingDtoValidator : AbstractValidator<CreateMateria
         RuleFor(x => x.AskingPrice).GreaterThan(0).When(x => x.AskingPrice.HasValue);
     }
 }
+
+public class PlaceBidDtoValidator : AbstractValidator<PlaceBidDto>
+{
+    public PlaceBidDtoValidator()
+    {
+        RuleFor(x => x.BidAmount).GreaterThan(0);
+    }
+}
+
+public class CompleteJobDtoValidator : AbstractValidator<CompleteJobDto>
+{
+    public CompleteJobDtoValidator()
+    {
+        RuleFor(x => x.ActualWeightKg).GreaterThan(0);
+    }
+}
+
+public class LeaveRatingDtoValidator : AbstractValidator<LeaveRatingDto>
+{
+    public LeaveRatingDtoValidator()
+    {
+        RuleFor(x => x.Score).InclusiveBetween(1, 5);
+        RuleFor(x => x.Comments).MaximumLength(500);
+    }
+}
