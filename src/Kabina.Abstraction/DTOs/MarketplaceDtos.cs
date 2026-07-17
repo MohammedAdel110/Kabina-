@@ -10,3 +10,8 @@ public record CreateMaterialListingDto(int WasteCategoryId, decimal EstimatedWei
 public record ClaimPickupRequestDto(DateTime? ProposedScheduleUtc, string? Notes);
 
 public record PlaceBidDto(decimal BidAmount, string? Notes);
+
+public record CompleteJobDto(decimal ActualWeightKg);
+
+public record LeaveRatingDto(int Score, string? Comments);
+

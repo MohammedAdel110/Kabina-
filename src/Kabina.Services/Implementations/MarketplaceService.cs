@@ -150,4 +150,108 @@ public class MarketplaceService : IMarketplaceService
 
         return new Kabina.Shared.Utilities.PagedResult<PickupRequestDto>(mappedData, pendingRequests.Count, filter.PageNumber, filter.PageSize);
     }
+
+    public async Task CompleteJobAsync(Guid jobId, CompleteJobDto dto, CancellationToken ct = default)
+    {
+        var job = await _uow.Jobs.GetByIdAsync(jobId, ct)
+            ?? throw new NotFoundException(nameof(Job), jobId);
+
+        var request = await _uow.PickupRequests.GetByIdAsync(job.PickupRequestId, ct)
+            ?? throw new NotFoundException(nameof(PickupRequest), job.PickupRequestId);
+
+        var jobStatuses = await _uow.JobStatuses.ListAllAsync(ct);
+        var completedJobStatus = jobStatuses.First(s => s.Code == "COMPLETED");
+
+        var requestStatuses = await _uow.PickupRequestStatuses.ListAllAsync(ct);
+        var completedRequestStatus = requestStatuses.First(s => s.Code == "COMPLETED");
+
+        job.JobStatusId = completedJobStatus.Id;
+        job.CompletedAtUtc = DateTime.UtcNow;
+        job.ActualWeightKg = dto.ActualWeightKg;
+
+        request.PickupRequestStatusId = completedRequestStatus.Id;
+
+        await _uow.SaveChangesAsync(ct);
+    }
+
+    public async Task AcceptBidAsync(Guid listingId, Guid bidId, Guid collectorId, CancellationToken ct = default)
+    {
+        var listing = await _uow.MaterialListings.GetByIdAsync(listingId, ct)
+            ?? throw new NotFoundException(nameof(MaterialListing), listingId);
+
+        if (listing.CollectorUserId != collectorId)
+            throw new BusinessRuleViolationException("You can only accept bids on your own listings.");
+
+        var bid = await _uow.Bids.GetByIdAsync(bidId, ct)
+            ?? throw new NotFoundException(nameof(Bid), bidId);
+
+        if (bid.MaterialListingId != listingId)
+            throw new BusinessRuleViolationException("This bid does not belong to the specified listing.");
+
+        var listingStatuses = await _uow.ListingStatuses.ListAllAsync(ct);
+        var soldStatus = listingStatuses.First(s => s.Code == "SOLD");
+        listing.ListingStatusId = soldStatus.Id;
+
+        var bidStatuses = await _uow.BidStatuses.ListAllAsync(ct);
+        var acceptedBidStatus = bidStatuses.First(s => s.Code == "ACCEPTED");
+        var rejectedBidStatus = bidStatuses.First(s => s.Code == "REJECTED");
+
+        // Mark the winning bid
+        bid.BidStatusId = acceptedBidStatus.Id;
+
+        // Mark other bids as rejected
+        var allBids = await _uow.Bids.ListAllAsync(ct);
+        var otherBids = allBids.Where(b => b.MaterialListingId == listingId && b.Id != bidId);
+        foreach (var otherBid in otherBids)
+        {
+            otherBid.BidStatusId = rejectedBidStatus.Id;
+        }
+
+        var paymentStatuses = await _uow.PaymentStatuses.ListAllAsync(ct);
+        var pendingPaymentStatus = paymentStatuses.First(s => s.Code == "PENDING");
+
+        var transaction = new Transaction
+        {
+            MaterialListingId = listingId,
+            CollectorUserId = collectorId,
+            BuyerUserId = bid.BuyerUserId,
+            FinalPrice = bid.OfferedPrice,
+            PaymentStatusId = pendingPaymentStatus.Id,
+            TransactionDateUtc = DateTime.UtcNow
+        };
+
+        await _uow.Transactions.AddAsync(transaction, ct);
+        await _uow.SaveChangesAsync(ct);
+    }
+
+    public async Task LeaveRatingAsync(Guid jobId, Guid householdId, LeaveRatingDto dto, CancellationToken ct = default)
+    {
+        var job = await _uow.Jobs.GetByIdAsync(jobId, ct)
+            ?? throw new NotFoundException(nameof(Job), jobId);
+
+        var request = await _uow.PickupRequests.GetByIdAsync(job.PickupRequestId, ct)
+            ?? throw new NotFoundException(nameof(PickupRequest), job.PickupRequestId);
+
+        if (request.HouseholdUserId != householdId)
+            throw new BusinessRuleViolationException("You can only rate jobs you requested.");
+
+        var jobStatuses = await _uow.JobStatuses.ListAllAsync(ct);
+        var completedStatus = jobStatuses.First(s => s.Code == "COMPLETED");
+
+        if (job.JobStatusId != completedStatus.Id)
+            throw new BusinessRuleViolationException("You can only rate completed jobs.");
+
+        var rating = new Rating
+        {
+            JobId = jobId,
+            HouseholdUserId = householdId,
+            CollectorUserId = job.CollectorUserId,
+            Score = (byte)dto.Score,
+            Comment = dto.Comments,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        await _uow.Ratings.AddAsync(rating, ct);
+        await _uow.SaveChangesAsync(ct);
+    }
 }

@@ -40,3 +40,20 @@ public class PlaceBidDtoValidator : AbstractValidator<PlaceBidDto>
         RuleFor(x => x.BidAmount).GreaterThan(0);
     }
 }
+
+public class CompleteJobDtoValidator : AbstractValidator<CompleteJobDto>
+{
+    public CompleteJobDtoValidator()
+    {
+        RuleFor(x => x.ActualWeightKg).GreaterThan(0);
+    }
+}
+
+public class LeaveRatingDtoValidator : AbstractValidator<LeaveRatingDto>
+{
+    public LeaveRatingDtoValidator()
+    {
+        RuleFor(x => x.Score).InclusiveBetween(1, 5);
+        RuleFor(x => x.Comments).MaximumLength(500);
+    }
+}

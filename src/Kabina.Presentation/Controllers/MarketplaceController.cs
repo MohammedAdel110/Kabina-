@@ -50,4 +50,25 @@ public class MarketplaceController : ControllerBase
         var result = await _marketplaceService.GetPendingPickupRequestsAsync(filter);
         return Ok(result);
     }
+
+    [HttpPost("jobs/{jobId:guid}/complete")]
+    public async Task<IActionResult> CompleteJob(Guid jobId, [FromBody] CompleteJobDto dto)
+    {
+        await _marketplaceService.CompleteJobAsync(jobId, dto);
+        return Ok(new { Message = "Job completed successfully." });
+    }
+
+    [HttpPost("listings/{listingId:guid}/bids/{bidId:guid}/accept/{collectorId:guid}")]
+    public async Task<IActionResult> AcceptBid(Guid listingId, Guid bidId, Guid collectorId)
+    {
+        await _marketplaceService.AcceptBidAsync(listingId, bidId, collectorId);
+        return Ok(new { Message = "Bid accepted and transaction created." });
+    }
+
+    [HttpPost("jobs/{jobId:guid}/ratings/{householdId:guid}")]
+    public async Task<IActionResult> LeaveRating(Guid jobId, Guid householdId, [FromBody] LeaveRatingDto dto)
+    {
+        await _marketplaceService.LeaveRatingAsync(jobId, householdId, dto);
+        return Ok(new { Message = "Rating submitted successfully." });
+    }
 }
