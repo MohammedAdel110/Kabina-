@@ -21,4 +21,25 @@ public class AuthController : ControllerBase
         var response = await _authService.LoginAsync(dto);
         return Ok(response);
     }
+
+    [HttpPost("register/household")]
+    public async Task<IActionResult> RegisterHousehold([FromBody] RegisterHouseholdDto dto)
+    {
+        var response = await _authService.RegisterHouseholdAsync(dto);
+        return Ok(response);
+    }
+
+    [HttpPost("register/collector")]
+    public async Task<IActionResult> RegisterCollector([FromBody] RegisterCollectorDto dto)
+    {
+        var response = await _authService.RegisterCollectorAsync(dto);
+        return Ok(response);
+    }
+
+    [HttpPost("register/buyer")]
+    public async Task<IActionResult> RegisterBuyer([FromBody] RegisterBuyerDto dto)
+    {
+        var response = await _authService.RegisterBuyerAsync(dto);
+        return Ok(response);
+    }
 }

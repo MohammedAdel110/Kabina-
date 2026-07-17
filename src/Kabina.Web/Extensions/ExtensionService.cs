@@ -29,6 +29,10 @@ public static class ExtensionService
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IMarketplaceService, MarketplaceService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IReferenceService, ReferenceService>();
+        services.AddScoped<IHouseholdService, HouseholdService>();
+        services.AddScoped<ICollectorService, CollectorService>();
+        services.AddScoped<IAnalyticsService, AnalyticsService>();
 
         // AutoMapper
         services.AddAutoMapper(cfg => cfg.AddProfile<MappingProfile>());

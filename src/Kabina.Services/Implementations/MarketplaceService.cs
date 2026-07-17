@@ -151,6 +151,30 @@ public class MarketplaceService : IMarketplaceService
         return new Kabina.Shared.Utilities.PagedResult<PickupRequestDto>(mappedData, pendingRequests.Count, filter.PageNumber, filter.PageSize);
     }
 
+    public async Task<Kabina.Shared.Utilities.PagedResult<MaterialListingDto>> GetAvailableListingsAsync(int? wasteCategoryId, Kabina.Shared.Utilities.PaginationFilter filter, CancellationToken ct = default)
+    {
+        var statuses = await _uow.ListingStatuses.ListAllAsync(ct);
+        var availableStatus = statuses.First(s => s.Code == "AVAILABLE");
+
+        var allListings = await _uow.MaterialListings.ListAllAsync(ct);
+        var query = allListings.Where(l => l.ListingStatusId == availableStatus.Id);
+
+        if (wasteCategoryId.HasValue)
+        {
+            query = query.Where(l => l.WasteCategoryId == wasteCategoryId.Value);
+        }
+
+        var availableListings = query.ToList();
+
+        var paginatedData = availableListings
+            .Skip((filter.PageNumber - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .ToList();
+
+        var mappedData = _mapper.Map<IReadOnlyList<MaterialListingDto>>(paginatedData);
+        return new Kabina.Shared.Utilities.PagedResult<MaterialListingDto>(mappedData, availableListings.Count, filter.PageNumber, filter.PageSize);
+    }
+
     public async Task CompleteJobAsync(Guid jobId, CompleteJobDto dto, CancellationToken ct = default)
     {
         var job = await _uow.Jobs.GetByIdAsync(jobId, ct)

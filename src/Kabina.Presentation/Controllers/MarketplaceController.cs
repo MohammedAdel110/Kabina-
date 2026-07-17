@@ -51,6 +51,14 @@ public class MarketplaceController : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("listings/available")]
+    [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+    public async Task<IActionResult> GetAvailableListings([FromQuery] int? wasteCategoryId, [FromQuery] Kabina.Shared.Utilities.PaginationFilter filter)
+    {
+        var result = await _marketplaceService.GetAvailableListingsAsync(wasteCategoryId, filter);
+        return Ok(result);
+    }
+
     [HttpPost("jobs/{jobId:guid}/complete")]
     public async Task<IActionResult> CompleteJob(Guid jobId, [FromBody] CompleteJobDto dto)
     {
